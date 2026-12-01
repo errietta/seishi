@@ -23,6 +23,7 @@ import { useShopStore } from "../lib/store/shopStore";
 import { CATALOG } from "../lib/shop/catalog";
 import {
     getSessionDurationSeconds,
+    parseSpicyRange,
     SESSION_DURATIONS,
     type DurationSelection,
 } from "../lib/sessionDuration";
@@ -53,6 +54,9 @@ export default function SessionConfig() {
     const [sound, setSound] = useState<string | null>(null);
     const [spicyMin, setSpicyMin] = useState(7);
     const [spicyMax, setSpicyMax] = useState(15);
+    const [spicyCustom, setSpicyCustom] = useState(false);
+    const [customMin, setCustomMin] = useState("");
+    const [customMax, setCustomMax] = useState("");
     const [punishment, setPunishment] = useState<PunishmentMode>("none");
     const [gong, setGong] = useState(true);
 
@@ -61,8 +65,16 @@ export default function SessionConfig() {
         duration,
         customDuration,
     );
+    const customRange = spicyCustom
+        ? parseSpicyRange(customMin, customMax)
+        : { min: spicyMin, max: spicyMax };
+    const rangeError =
+        spicyCustom &&
+        customMin.trim() !== "" &&
+        customMax.trim() !== "" &&
+        customRange === null;
     const isDurationValid =
-        mode === "spicy" || selectedDurationSeconds !== null;
+        mode === "spicy" ? customRange !== null : selectedDurationSeconds !== null;
 
     const soundLabel = (key: string) => {
         if (key === "none") return t("config.soundNone");
@@ -77,9 +89,13 @@ export default function SessionConfig() {
         let finalDuration = 5;
         if (!devMode) {
             if (mode === "spicy") {
+                if (!customRange) return;
                 finalDuration =
-                    (spicyMin +
-                        Math.floor(Math.random() * (spicyMax - spicyMin + 1))) *
+                    (customRange.min +
+                        Math.floor(
+                            Math.random() *
+                                (customRange.max - customRange.min + 1),
+                        )) *
                     60;
             } else {
                 const durationSeconds = getSessionDurationSeconds(
@@ -140,10 +156,11 @@ export default function SessionConfig() {
                                 <Chip
                                     key={v}
                                     label={String(v)}
-                                    active={spicyMin === v}
-                                    onPress={() =>
-                                        setSpicyMin(Math.min(v, spicyMax - 1))
-                                    }
+                                    active={!spicyCustom && spicyMin === v}
+                                    onPress={() => {
+                                        setSpicyCustom(false);
+                                        setSpicyMin(Math.min(v, spicyMax - 1));
+                                    }}
                                 />
                             ))}
                         </View>
@@ -160,13 +177,58 @@ export default function SessionConfig() {
                                 <Chip
                                     key={v}
                                     label={String(v)}
-                                    active={spicyMax === v}
-                                    onPress={() =>
-                                        setSpicyMax(Math.max(v, spicyMin + 1))
-                                    }
+                                    active={!spicyCustom && spicyMax === v}
+                                    onPress={() => {
+                                        setSpicyCustom(false);
+                                        setSpicyMax(Math.max(v, spicyMin + 1));
+                                    }}
                                 />
                             ))}
                         </View>
+                        <Spacer size={spacing.md} />
+                        <View style={styles.chipRow}>
+                            <Chip
+                                label={t("config.durationCustom")}
+                                active={spicyCustom}
+                                onPress={() => setSpicyCustom(true)}
+                            />
+                        </View>
+                        {spicyCustom && (
+                            <>
+                                <Spacer size={spacing.md} />
+                                <TextInput
+                                    accessibilityLabel={t("config.rangeMin")}
+                                    keyboardType="number-pad"
+                                    onChangeText={setCustomMin}
+                                    placeholder={t("config.rangeMin")}
+                                    placeholderTextColor={colors.muted}
+                                    style={styles.customDurationInput}
+                                    value={customMin}
+                                />
+                                <Spacer size={spacing.sm} />
+                                <TextInput
+                                    accessibilityLabel={t("config.rangeMax")}
+                                    keyboardType="number-pad"
+                                    onChangeText={setCustomMax}
+                                    placeholder={t("config.rangeMax")}
+                                    placeholderTextColor={colors.muted}
+                                    style={styles.customDurationInput}
+                                    value={customMax}
+                                />
+                                <Text
+                                    style={[
+                                        styles.customDurationHint,
+                                        rangeError && { color: colors.accent },
+                                    ]}
+                                >
+                                    {t(
+                                        rangeError
+                                            ? "config.rangeCustomError"
+                                            : "config.rangeCustomHint",
+                                    )}
+                                </Text>
+                            </>
+                        )}
                     </Card>
                 ) : (
                     <Card>
@@ -309,7 +371,7 @@ export default function SessionConfig() {
                     };
                     const isSpicy = mode === "spicy";
                     const durationSeconds = isSpicy
-                        ? spicyMin * 60
+                        ? customRange!.min * 60
                         : selectedDurationSeconds;
                     if (durationSeconds === null) return null;
                     const minCoins = calculateCoins({
@@ -319,7 +381,7 @@ export default function SessionConfig() {
                     const maxCoins = isSpicy
                         ? calculateCoins({
                               ...base,
-                              durationSeconds: spicyMax * 60,
+                              durationSeconds: customRange!.max * 60,
                           })
                         : null;
                     return (
