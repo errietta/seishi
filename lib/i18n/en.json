@@ -29,6 +29,8 @@
         "durationCustomPlaceholder": "Enter minutes",
         "durationCustomHint": "Enter a positive whole number of minutes.",
         "range": "SET YOUR RANGE",
+        "rangeCustomHint": "Enter whole minutes. The end must be after the start.",
+        "rangeCustomError": "End must be after start.",
         "rangeMin": "minimum",
         "rangeMax": "maximum",
         "sound": "AMBIENT SOUND",

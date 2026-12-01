@@ -31,3 +31,23 @@ export function getSessionDurationSeconds(
 
     return minutes * 60;
 }
+
+export function parseSpicyRange(
+    customMin: string,
+    customMax: string,
+): { min: number; max: number } | null {
+    const parse = (raw: string) => {
+        const value = raw.trim();
+        if (!/^\d+$/.test(value)) return null;
+        const n = Number(value);
+        return Number.isSafeInteger(n) &&
+            n > 0 &&
+            n <= Math.floor(Number.MAX_SAFE_INTEGER / 60)
+            ? n
+            : null;
+    };
+    const min = parse(customMin);
+    const max = parse(customMax);
+    if (min === null || max === null || max <= min) return null;
+    return { min, max };
+}
